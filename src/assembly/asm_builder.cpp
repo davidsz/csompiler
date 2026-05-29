@@ -577,7 +577,7 @@ Operand ASMBuilder::operator()(const tac::FunctionCall &f)
     // Call the function
     AddInstruction(Call{ f.identifier });
 
-    // The callee clears the stack
+    // The caller clears the stack
     size_t bytes_to_remove = 8 * args.stack.size() + stack_padding;
     if (bytes_to_remove != 0) {
         Comment(m_instructions, "Clearing the stack");
