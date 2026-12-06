@@ -222,8 +222,20 @@ int main(int argc, char **argv)
         output_compiled.replace_extension();
     else
         output_compiled.replace_extension(".o");
+
+    std::string arch_flag =
+#if defined(__APPLE__) && defined(__MACH__)
+    "-arch x86_64"
+#elif defined(__linux__)
+    "-m64"
+#else
+    #error Unsupported operating system
+#endif
+    ;
+
     std::string compile_command = std::format(
-        "gcc {} {} -o {} {}",
+        "gcc {} {} {} -o {} {}",
+        arch_flag,
         standalone ? "" : "-c",
         output_assembly_path.string(),
         output_compiled.string(),

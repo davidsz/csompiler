@@ -5,6 +5,8 @@
 #include <format>
 #include <cassert>
 
+#define PRINT_BLOCK_BOUNDARIES 0
+
 namespace assembly {
 
 static std::string escapeString(std::string_view in)
@@ -308,11 +310,17 @@ void ASMPrinter::operator()(const Function &f)
     m_codeStream << std::endl;
 
     for (auto &block : f.blocks) {
+#if PRINT_BLOCK_BOUNDARIES
         m_codeStream << "# --- block " << block.id << " ---" << std::endl;
+#endif
         for (auto &i: block.instructions)
             std::visit(*this, i);
     }
-    m_codeStream << "#--- end of blocks ---" << std::endl << std::endl;
+#if PRINT_BLOCK_BOUNDARIES
+    m_codeStream << "# --- end of blocks ---" << std::endl << std::endl;
+#else
+    m_codeStream << std::endl << std::endl;
+#endif
 }
 
 void ASMPrinter::operator()(const StaticVariable &s)
