@@ -8,6 +8,7 @@ class Token
 {
 public:
     enum Type {
+        PreprocessorDirective,
         Identifier,
         Keyword,
         Operator,

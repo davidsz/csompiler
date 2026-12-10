@@ -6,6 +6,8 @@ namespace lexer {
 static std::string toString(Token::Type type)
 {
     switch (type) {
+    case Token::PreprocessorDirective:
+        return "preprocessor directive";
     case Token::Identifier:
         return "identifier";
     case Token::Keyword:

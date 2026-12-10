@@ -18,6 +18,8 @@
 #include <iterator>
 #include <string>
 
+#define USE_SYSTEM_PREPROCESSOR 0
+
 static void deleteFile(std::filesystem::path file_path)
 {
     try {
@@ -63,7 +65,8 @@ int main(int argc, char **argv)
         lib_flags += std::format("-{} ", lib);
     }
 
-    // Preprocessor
+#if USE_SYSTEM_PREPROCESSOR
+    // System preprocessor
     std::filesystem::path output_preprocessed(inputs.front());
     output_preprocessed.replace_extension(".i");
     std::string preproc_command = std::format(
@@ -75,7 +78,7 @@ int main(int argc, char **argv)
         return Error::DRIVER_ERROR;
     }
 
-    // Reading the input file
+    // Reading the preprocessed input file
     std::ifstream file(output_preprocessed);
     if (!file) {
         std::cerr << "Could not open the file." << std::endl;
@@ -88,6 +91,20 @@ int main(int argc, char **argv)
 #if 1
     std::cout << "Preprocessed source code:" << std::endl;
     std::cout << file_content << std::endl;
+#endif
+
+    if (has_flag("preprocess"))
+        return Error::ALL_OK;
+
+#else
+    // Read the raw source file and use the custom preprocessor implementation
+    std::ifstream file(inputs.front());
+    if (!file) {
+        std::cerr << "Could not open the file." << std::endl;
+        return Error::DRIVER_ERROR;
+    }
+    std::string file_content((std::istreambuf_iterator<char>(file)),
+                                std::istreambuf_iterator<char>());
 #endif
 
     // Compilation context
@@ -103,6 +120,11 @@ int main(int argc, char **argv)
 #if 0
     for (auto it = lexer_result.tokens.begin(); it != lexer_result.tokens.end(); it++)
         std::cout << *it << std::endl;
+#endif
+
+#if !USE_SYSTEM_PREPROCESSOR
+    if (has_flag("preprocess"))
+        return Error::ALL_OK;
 #endif
 
     if (has_flag("lex"))

@@ -36,6 +36,7 @@ private:
     Token MakeCharLiteral();
     Token MakeIdentifierOrKeyword();
     Token MakeOperator(char first);
+    Token MakePreprocessorDirective();
 
     std::string_view m_string;
     size_t m_pos;

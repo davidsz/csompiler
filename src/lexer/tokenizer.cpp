@@ -406,6 +406,22 @@ Token Tokenizer::MakeOperator(char first)
     return CreateToken(Token::Operator, std::string(1, first));
 }
 
+Token Tokenizer::MakePreprocessorDirective()
+{
+    // Jumping over #
+    char next = Step();
+
+    std::string word;
+    next = PeekNextChar();
+    do {
+        Step();
+        word += next;
+        next = PeekNextChar();
+    } while (std::isalpha(next));
+
+    return CreateToken(Token::PreprocessorDirective, word);
+}
+
 void Tokenizer::SkipComment()
 {
     bool oneliner = true;
@@ -456,6 +472,9 @@ std::optional<Token> Tokenizer::NextToken()
 
         if (c == '_' || std::isalpha(c))
             return MakeIdentifierOrKeyword();
+
+        if (c == '#')
+            return MakePreprocessorDirective();
 
         if (is_operator(c)) {
             char op = Step();
