@@ -1,19 +1,25 @@
 #pragma once
 
+#include "common/token_stream.h"
+#include "tokenizer.h"
 #include <list>
+#include <memory>
 #include <string>
-
-namespace lexer {
 
 class Token;
 
-struct Result
-{
-    std::list<Token> tokens;
-    std::string error_message;
-    int return_code = 0;
-};
+namespace lexer {
 
-Result tokenize(std::string_view code);
+class Lexer : public TokenStream {
+public:
+    Lexer(std::string_view code);
+
+    std::optional<Token> NextToken() override;
+    int ErrorCode() override;
+    std::string ErrorMessage() override;
+
+private:
+    std::unique_ptr<Tokenizer> m_tokenizer;
+};
 
 }; // lexer

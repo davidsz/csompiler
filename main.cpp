@@ -1,12 +1,13 @@
 #include "assembly/assembly.h"
 #include "common/context.h"
 #include "common/error.h"
+#include "common/token.h"
 #include "lexer/lexer.h"
-#include "lexer/token.h"
 #include "parser/ast_printer.h"
 #include "parser/parser.h"
 #include "parser/semantic_analyzer.h"
 #include "parser/type_checker.h"
+#include "preprocessor/preprocessor.h"
 #include "tac/tac.h"
 #include "tac/tac_printer.h"
 #include <algorithm>
@@ -93,11 +94,19 @@ int main(int argc, char **argv)
     std::cout << file_content << std::endl;
 #endif
 
-    if (has_flag("preprocess"))
-        return Error::ALL_OK;
+    // Lexer (without preprocessing)
+    std::list<Token> tokens;
+    lexer::Lexer lexer(file_content);
+    while (auto token = lexer.NextToken())
+        tokens.push_back(*token);
+
+    if (lexer.ErrorCode()) {
+        std::cout << lexer.ErrorMessage() << std::endl;
+        return lexer.ErrorCode();
+    }
 
 #else
-    // Read the raw source file and use the custom preprocessor implementation
+    // Read the raw source file
     std::ifstream file(inputs.front());
     if (!file) {
         std::cerr << "Could not open the file." << std::endl;
@@ -105,33 +114,36 @@ int main(int argc, char **argv)
     }
     std::string file_content((std::istreambuf_iterator<char>(file)),
                                 std::istreambuf_iterator<char>());
-#endif
 
-    // Compilation context
-    std::unique_ptr<Context> context = std::make_unique<Context>();
+    // Use the custom preprocessor implementation
+    std::list<Token> tokens;
+    preprocessor::Preprocessor preprocessor(file_content);
+    while (auto token = preprocessor.NextToken())
+        tokens.push_back(*token);
 
-    // Lexer
-    lexer::Result lexer_result = lexer::tokenize(file_content);
-    if (lexer_result.return_code) {
-        std::cout << lexer_result.error_message << std::endl;
-        return lexer_result.return_code;
+    if (preprocessor.ErrorCode()) {
+        std::cout << preprocessor.ErrorMessage() << std::endl;
+        return preprocessor.ErrorCode();
     }
-
-#if 0
-    for (auto it = lexer_result.tokens.begin(); it != lexer_result.tokens.end(); it++)
-        std::cout << *it << std::endl;
 #endif
 
-#if !USE_SYSTEM_PREPROCESSOR
+    // TODO: Support printing the preprocessed tokens as source code for both type of preprocessation
     if (has_flag("preprocess"))
         return Error::ALL_OK;
+
+#if 0
+    for (auto it = tokens.begin(); it != tokens.end(); it++)
+        std::cout << *it << std::endl;
 #endif
 
     if (has_flag("lex"))
         return Error::ALL_OK;
 
+    // Compilation context
+    std::unique_ptr<Context> context = std::make_unique<Context>();
+
     // Parser
-    parser::Result parser_result = parser::parse(lexer_result.tokens);
+    parser::Result parser_result = parser::parse(tokens);
     if (parser_result.return_code) {
         std::cout << parser_result.error_message << std::endl;
         return parser_result.return_code;

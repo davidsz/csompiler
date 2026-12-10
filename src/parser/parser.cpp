@@ -3,7 +3,7 @@
 
 namespace parser {
 
-Result parse(const std::list<lexer::Token> &tokens)
+Result parse(const std::list<Token> &tokens)
 {
     Result res;
 

@@ -43,7 +43,7 @@ struct ASTBuilder::AbstractArrayDeclarator {
     std::unique_ptr<AbstractDeclarator> inner_declarator;
 };
 
-ASTBuilder::ASTBuilder(const std::list<lexer::Token> &tokens)
+ASTBuilder::ASTBuilder(const std::list<Token> &tokens)
     : m_tokens(tokens)
     , m_pos(tokens.begin())
     , m_error(ALL_OK)
@@ -70,8 +70,8 @@ std::string ASTBuilder::Consume(TokenType e_type, std::string_view e_value)
 
     if (m_pos->type() != e_type) {
         Abort(std::format("Expected {}, but found {}",
-            lexer::Token::ToString(e_type),
-            lexer::Token::ToString(m_pos->type())
+            Token::ToString(e_type),
+            Token::ToString(m_pos->type())
         ), m_pos->line());
         return "";
     }
@@ -83,7 +83,7 @@ std::string ASTBuilder::Consume(TokenType e_type, std::string_view e_value)
     return (m_pos++)->value();
 }
 
-std::optional<lexer::Token> ASTBuilder::Peek(long n)
+std::optional<Token> ASTBuilder::Peek(long n)
 {
     if (std::distance(m_pos, m_tokens.end()) <= n)
         return std::nullopt;
@@ -897,7 +897,7 @@ std::pair<StorageClass, Type> ASTBuilder::ParseTypeSpecifierList()
     std::optional<Type> type;
     std::set<std::string> type_specifiers;
     std::vector<StorageClass> storage_classes;
-    std::optional<lexer::Token> next;
+    std::optional<Token> next;
     bool afterStructKeyword = false;
     bool afterUnionKeyword = false;
     while ((next = Peek())) {
@@ -957,7 +957,7 @@ Type ASTBuilder::ParseTypes()
 {
     LOG("ParseTypes");
     std::set<std::string> type_specifiers;
-    std::optional<lexer::Token> next;
+    std::optional<Token> next;
     bool afterStructKeyword = false;
     bool afterUnionKeyword = false;
     while ((next = Peek())) {

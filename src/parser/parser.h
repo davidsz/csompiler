@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ast_nodes.h"
-#include "lexer/token.h"
+#include "common/token.h"
 #include <list>
 
 namespace parser {
@@ -13,7 +13,7 @@ struct Result
     int return_code = 0;
 };
 
-Result parse(const std::list<lexer::Token> &token_list);
+Result parse(const std::list<Token> &token_list);
 
 }; // parser
 

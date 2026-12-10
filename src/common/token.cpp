@@ -1,8 +1,6 @@
 #include "token.h"
 #include <iostream>
 
-namespace lexer {
-
 static std::string toString(Token::Type type)
 {
     switch (type) {
@@ -59,5 +57,3 @@ std::ostream &operator<<(std::ostream &os, const Token &t)
     os << ">";
     return os;
 }
-
-}; // namespace lexer

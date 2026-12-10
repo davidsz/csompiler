@@ -1,20 +1,27 @@
 #include "lexer.h"
-#include "token.h"
+#include "common/token.h"
 #include "tokenizer.h"
 
 namespace lexer {
 
-Result tokenize(std::string_view source_code)
+Lexer::Lexer(std::string_view code)
+    : m_tokenizer(std::make_unique<Tokenizer>(code))
 {
-    Result res;
+}
 
-    Tokenizer tokenizer(source_code);
-    while (auto token = tokenizer.NextToken())
-        res.tokens.push_back(*token);
+std::optional<Token> Lexer::NextToken()
+{
+    return m_tokenizer->NextToken();
+}
 
-    res.return_code = tokenizer.ErrorCode();
-    res.error_message = tokenizer.ErrorMessage();
-    return res;
+int Lexer::ErrorCode()
+{
+    return m_tokenizer->ErrorCode();
+}
+
+std::string Lexer::ErrorMessage()
+{
+    return m_tokenizer->ErrorMessage();
 }
 
 };

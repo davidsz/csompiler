@@ -2,7 +2,7 @@
 
 #include "ast_nodes.h"
 #include "common/error.h"
-#include "lexer/token.h"
+#include "common/token.h"
 #include <list>
 
 namespace parser {
@@ -10,9 +10,9 @@ namespace parser {
 class ASTBuilder
 {
 public:
-    using TokenType = lexer::Token::Type;
+    using TokenType = Token::Type;
 
-    ASTBuilder(const std::list<lexer::Token> &token_list);
+    ASTBuilder(const std::list<Token> &token_list);
     ~ASTBuilder() = default;
 
     void Abort(std::string_view, size_t line = 0);
@@ -23,7 +23,7 @@ public:
 
 private:
     std::string Consume(TokenType type, std::string_view value = "");
-    std::optional<lexer::Token> Peek(long n = 0);
+    std::optional<Token> Peek(long n = 0);
 
     Expression ParseExpression(int min_precedence);
     Expression ParseUnaryExpression();
@@ -86,8 +86,8 @@ private:
     // Parse type names only
     Type ParseTypes();
 
-    const std::list<lexer::Token> &m_tokens;
-    std::list<lexer::Token>::const_iterator m_pos;
+    const std::list<Token> &m_tokens;
+    std::list<Token>::const_iterator m_pos;
     Error m_error;
     std::string m_message;
 };

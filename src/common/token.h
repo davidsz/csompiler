@@ -2,8 +2,6 @@
 
 #include <string>
 
-namespace lexer {
-
 class Token
 {
 public:
@@ -47,5 +45,3 @@ private:
     size_t m_col;
     std::string m_value;
 };
-
-}; // namespace lexer

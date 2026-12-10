@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/error.h"
-#include "token.h"
+#include "common/token.h"
 #include <optional>
 #include <string_view>
 
