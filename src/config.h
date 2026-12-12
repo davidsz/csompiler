@@ -1,0 +1,5 @@
+#pragma once
+
+#define USE_SYSTEM_PREPROCESSOR 0
+
+#define REGISTER_COALESCATION 1

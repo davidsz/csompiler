@@ -2,6 +2,7 @@
 #include "common/context.h"
 #include "common/error.h"
 #include "common/token.h"
+#include "config.h"
 #include "lexer/lexer.h"
 #include "parser/ast_printer.h"
 #include "parser/parser.h"
@@ -18,8 +19,6 @@
 #include <iostream>
 #include <iterator>
 #include <string>
-
-#define USE_SYSTEM_PREPROCESSOR 0
 
 static void deleteFile(std::filesystem::path file_path)
 {

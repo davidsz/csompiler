@@ -13,6 +13,7 @@ namespace lexer {
 class Lexer : public TokenStream {
 public:
     Lexer(std::string_view code);
+    virtual ~Lexer() = default;
 
     std::optional<Token> NextToken() override;
     int ErrorCode() override;

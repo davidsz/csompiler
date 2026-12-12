@@ -1,6 +1,7 @@
 #include "asm_nodes.h"
 #include "asm_symbol_table.h"
 #include "asm_printer_utils.h"
+#include "config.h"
 #include "register_allocator_util.h"
 #include <algorithm>
 #include <cassert>
@@ -8,8 +9,6 @@
 #include <map>
 #include <numeric>
 #include <ranges>
-
-#define REGISTER_COALESCATION 1
 
 namespace assembly {
 
