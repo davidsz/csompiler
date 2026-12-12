@@ -4,9 +4,10 @@
 
 namespace lexer {
 
-Lexer::Lexer(std::string_view code)
-    : m_tokenizer(std::make_unique<Tokenizer>(code))
+Lexer::Lexer(const std::string &file_path)
+    : TokenStream(file_path)
 {
+    m_tokenizer = std::make_unique<lexer::Tokenizer>(m_fileContent);
 }
 
 std::optional<Token> Lexer::NextToken()

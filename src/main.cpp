@@ -78,24 +78,9 @@ int main(int argc, char **argv)
         return Error::DRIVER_ERROR;
     }
 
-    // Reading the preprocessed input file
-    std::ifstream file(output_preprocessed);
-    if (!file) {
-        std::cerr << "Could not open the file." << std::endl;
-        return Error::DRIVER_ERROR;
-    }
-    std::string file_content((std::istreambuf_iterator<char>(file)),
-                                std::istreambuf_iterator<char>());
-    deleteFile(output_preprocessed);
-
-#if 1
-    std::cout << "Preprocessed source code:" << std::endl;
-    std::cout << file_content << std::endl;
-#endif
-
     // Lexer (without preprocessing)
     std::list<Token> tokens;
-    lexer::Lexer lexer(file_content);
+    lexer::Lexer lexer(output_preprocessed);
     while (auto token = lexer.NextToken())
         tokens.push_back(*token);
 
@@ -104,19 +89,12 @@ int main(int argc, char **argv)
         return lexer.ErrorCode();
     }
 
-#else
-    // Read the raw source file
-    std::ifstream file(inputs.front());
-    if (!file) {
-        std::cerr << "Could not open the file." << std::endl;
-        return Error::DRIVER_ERROR;
-    }
-    std::string file_content((std::istreambuf_iterator<char>(file)),
-                                std::istreambuf_iterator<char>());
+    deleteFile(output_preprocessed);
 
+#else
     // Use the custom preprocessor implementation
     std::list<Token> tokens;
-    preprocessor::Preprocessor preprocessor(file_content);
+    preprocessor::Preprocessor preprocessor(inputs.front());
     while (auto token = preprocessor.NextToken())
         tokens.push_back(*token);
 
