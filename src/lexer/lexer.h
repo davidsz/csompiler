@@ -1,12 +1,6 @@
 #pragma once
 
-#include "common/token_stream.h"
-#include "tokenizer.h"
-#include <list>
-#include <memory>
-#include <string>
-
-class Token;
+#include "token_stream.h"
 
 namespace lexer {
 
@@ -16,11 +10,6 @@ public:
     virtual ~Lexer() = default;
 
     std::optional<Token> NextToken() override;
-    int ErrorCode() override;
-    std::string ErrorMessage() override;
-
-private:
-    std::unique_ptr<Tokenizer> m_tokenizer;
 };
 
 }; // lexer

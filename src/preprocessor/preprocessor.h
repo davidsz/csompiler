@@ -1,24 +1,15 @@
 #pragma once
 
-#include "common/token_stream.h"
-#include <memory>
-
-namespace lexer {
-class Tokenizer;
-}
+#include "lexer/token_stream.h"
 
 namespace preprocessor {
 
-class Preprocessor : public TokenStream {
+class Preprocessor : public lexer::TokenStream {
 public:
     Preprocessor(const std::string &file_path);
+    virtual ~Preprocessor() = default;
 
     std::optional<Token> NextToken() override;
-    int ErrorCode() override;
-    std::string ErrorMessage() override;
-
-private:
-    std::unique_ptr<lexer::Tokenizer> m_tokenizer;
 };
 
 }; // preprocessor
