@@ -19,12 +19,11 @@ public:
     virtual std::optional<Token> NextToken();
 
     std::optional<Token> Peek(size_t n);
+    bool StreamEnded();
     int ErrorCode();
     std::string ErrorMessage();
 
 protected:
-    std::optional<Token> ProduceNextToken();
-
     CircularBuffer<Token, PARSER_LOOKAHEAD> m_buffer;
     std::string m_fileContent;
     std::unique_ptr<Tokenizer> m_tokenizer;

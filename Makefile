@@ -10,9 +10,9 @@ COMMON_FLAGS := \
 	-Wformat=2 -Wmissing-include-dirs -Wswitch-enum \
 	-Wuninitialized -Werror \
 	-g -std=c++23 -MMD -MP \
-	-Isrc \
-#   -fsanitize=address
+	-Isrc
 #	-DDLOG
+#   -fsanitize=address
 
 CLANG_FLAGS := \
 	-ferror-limit=5 \

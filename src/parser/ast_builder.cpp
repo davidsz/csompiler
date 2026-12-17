@@ -43,11 +43,8 @@ struct ASTBuilder::AbstractArrayDeclarator {
     std::unique_ptr<AbstractDeclarator> inner_declarator;
 };
 
-ASTBuilder::ASTBuilder(const std::list<Token> &tokens)
-    : m_tokens(tokens)
-    , m_pos(tokens.begin())
-    , m_error(ALL_OK)
-    , m_message("")
+ASTBuilder::ASTBuilder(lexer::TokenStream &token_stream)
+    : TokenStreamConsumer("ASTBuilder", token_stream)
 {
 }
 
@@ -59,35 +56,6 @@ int ASTBuilder::ErrorCode()
 std::string ASTBuilder::ErrorMessage()
 {
     return m_message;
-}
-
-std::string ASTBuilder::Consume(TokenType e_type, std::string_view e_value)
-{
-    if (m_pos == m_tokens.end()) {
-        Abort("ASTBuilder reached the end of tokens.");
-        return "";
-    }
-
-    if (m_pos->type() != e_type) {
-        Abort(std::format("Expected {}, but found {}",
-            Token::ToString(e_type),
-            Token::ToString(m_pos->type())
-        ), m_pos->line());
-        return "";
-    }
-    if (e_value.length() > 0 && m_pos->value() != e_value) {
-        Abort(std::format("Expected {}, but {} found", e_value, m_pos->value()), m_pos->line());
-        return "";
-    }
-    LOG("Consumed " << (m_pos)->value());
-    return (m_pos++)->value();
-}
-
-std::optional<Token> ASTBuilder::Peek(long n)
-{
-    if (std::distance(m_pos, m_tokens.end()) <= n)
-        return std::nullopt;
-    return *std::next(m_pos, n);
 }
 
 Expression ASTBuilder::ParseExpression(int min_precedence)
@@ -175,7 +143,7 @@ Expression ASTBuilder::ParseUnaryExpression()
     }
 
     // Cast expression
-    if (next->isPunctator() && next->value() == "(" && Peek(1)->isKeyword()) {
+    if (next->isPunctator() && next->value() == "(" && Peek(2)->isKeyword()) {
         LOG("CastExpression");
         Consume(TokenType::Punctator, "(");
         auto ret = CastExpression{};
@@ -229,7 +197,7 @@ Expression ASTBuilder::ParsePrimaryExpression()
     auto next = Peek();
 
     if (next->isIdentifier()) {
-        next = Peek(1);
+        next = Peek(2);
         if (next->isPunctator() && next->value() == "(")
             return ParseFunctionCall();
         LOG("VariableExpression");
@@ -587,7 +555,7 @@ Statement ASTBuilder::ParseStatement()
     }
 
     if (next->isIdentifier()) {
-        next = Peek(1);
+        next = Peek(2);
         if (next->isOperator() && next->value() == ":")
             return ParseLabeledStatement();
     }
@@ -604,9 +572,9 @@ Declaration ASTBuilder::ParseDeclaration(bool only_variable)
 
     // Aggregate type declaration (description of a struct or a union type)
     if (next->isKeyword() && (next->value() == "struct" || next->value() == "union")
-        && Peek(1)->isIdentifier()
-        && ((Peek(2)->isPunctator() && Peek(2)->value() == "{")
-        || (Peek(2)->isPunctator() && Peek(2)->value() == ";"))) {
+        && Peek(2)->isIdentifier()
+        && ((Peek(3)->isPunctator() && Peek(3)->value() == "{")
+        || (Peek(3)->isPunctator() && Peek(3)->value() == ";"))) {
         if (only_variable)
             Abort("Aggregate type declaration is not allowed");
         bool is_union_declaration = next->value() == "union";
@@ -753,7 +721,7 @@ ASTBuilder::Declarator ASTBuilder::ParseDeclarator()
             FunctionDeclarator func_declarator;
             func_declarator.inner_declarator = std::make_unique<Declarator>(std::move(simple_declarator));
             Consume(TokenType::Punctator, "(");
-            if (Peek()->value() == "void" && Peek(1)->value() == ")")
+            if (Peek()->value() == "void" && Peek(2)->value() == ")")
                 Consume(TokenType::Keyword, "void");
             else {
                 while (next->value() != ")") {
@@ -1000,27 +968,18 @@ Type ASTBuilder::ParseTypes()
 void ASTBuilder::Abort(std::string_view message, size_t line)
 {
     m_error = PARSER_ERROR;
-    auto l = static_cast<unsigned long>(line);
-    if (line)
-        m_message = std::format("Syntax error at line {}: {}", l, message);
-    else
-        m_message = std::format("Syntax error: {}", message);
-    throw SyntaxError(m_message);
+    TokenStreamConsumer::Abort(message, line);
 }
 
 std::vector<Declaration> ASTBuilder::Build()
 {
     std::vector<Declaration> root;
-    try {
-        while (Peek())
-            root.push_back(ParseDeclaration());
+    while (Peek())
+        root.push_back(ParseDeclaration());
 
-        if (m_pos != m_tokens.end()) {
-            std::cerr << "Asserting on " << m_pos->value() << std::endl;
-            assert(m_pos == m_tokens.end());
-        }
-    } catch (const SyntaxError &e) {
-        std::cerr << e.what() << std::endl;
+    if (!m_tokenStream.StreamEnded()) {
+        std::cerr << "Asserting on " << *Peek() << std::endl;
+        assert(false);
     }
     return root;
 }

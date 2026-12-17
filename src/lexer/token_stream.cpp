@@ -10,8 +10,8 @@ TokenStream::TokenStream(const std::string &file_path)
 {
     std::ifstream file(file_path);
     if (!file) {
-        std::cerr << "Could not open the file." << std::endl;
-        return;
+        std::cerr << "Could not open the file (" << file_path << ")" << std::endl;
+        throw std::runtime_error("Could not open the file");
     }
     m_fileContent = std::string((std::istreambuf_iterator<char>(file)),
                                     std::istreambuf_iterator<char>());
@@ -24,24 +24,26 @@ TokenStream::~TokenStream()
 
 std::optional<Token> TokenStream::NextToken()
 {
-    if (m_buffer.empty()) {
-        std::optional<Token> token = ProduceNextToken();
-        if (!token)
-            return std::nullopt;
-        m_buffer.push(*token);
-    }
-    return m_buffer.pop();
+    return m_buffer.empty() ? m_tokenizer->NextToken() : m_buffer.pop();
 }
 
 std::optional<Token> TokenStream::Peek(size_t n)
 {
-    for (size_t i = 0; i < n; ++i) {
-        std::optional<Token> token = ProduceNextToken();
+    if (n == 0 || n > m_buffer.capacity())
+        throw std::out_of_range("TokenStream - Invalid lookahead");
+
+    while (m_buffer.size() < n) {
+        std::optional<Token> token = m_tokenizer->NextToken();
         if (!token)
             return std::nullopt;
         m_buffer.push(*token);
     }
-    return m_buffer.tail();
+    return m_buffer.at(n - 1);
+}
+
+bool TokenStream::StreamEnded()
+{
+    return m_buffer.empty() && !m_tokenizer->IsRunning();
 }
 
 int TokenStream::ErrorCode()
@@ -52,11 +54,6 @@ int TokenStream::ErrorCode()
 std::string TokenStream::ErrorMessage()
 {
     return m_tokenizer->ErrorMessage();
-}
-
-std::optional<Token> TokenStream::ProduceNextToken()
-{
-    return m_tokenizer->NextToken();
 }
 
 }; // lexer

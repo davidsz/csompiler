@@ -7,6 +7,12 @@
 template <typename T, std::size_t N>
 class CircularBuffer {
 public:
+    const T &at(std::size_t index) const {
+        if (index >= m_size)
+            throw std::out_of_range("index out of range");
+        return m_data[(m_head + index) % N];
+    }
+
     void push(const T &value) {
         m_data[(m_head + m_size) % N] = value;
         if (m_size < N)

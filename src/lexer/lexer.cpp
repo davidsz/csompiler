@@ -11,7 +11,7 @@ Lexer::Lexer(const std::string &file_path)
 
 std::optional<Token> Lexer::NextToken()
 {
-    return ProduceNextToken();
+    return TokenStream::NextToken();
 }
 
 };

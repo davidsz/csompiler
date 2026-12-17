@@ -137,6 +137,7 @@ void Tokenizer::AbortAtPosition(std::string_view message)
 {
     m_error = LEXER_ERROR;
     m_message = std::format("{} (line: {}, column: {})", message, m_line, m_col);
+    throw LexerError(m_message);
 }
 
 Token Tokenizer::CreateToken(Token::Type type, std::string_view content)

@@ -4,8 +4,8 @@
 #include "common/token.h"
 #include "config.h"
 #include "lexer/lexer.h"
+#include "parser/ast_builder.h"
 #include "parser/ast_printer.h"
-#include "parser/parser.h"
 #include "parser/semantic_analyzer.h"
 #include "parser/type_checker.h"
 #include "preprocessor/preprocessor.h"
@@ -65,6 +65,8 @@ int main(int argc, char **argv)
         lib_flags += std::format("-{} ", lib);
     }
 
+    std::unique_ptr<lexer::TokenStream> token_stream;
+
 #if USE_SYSTEM_PREPROCESSOR
     // System preprocessor
     std::filesystem::path output_preprocessed(inputs.front());
@@ -79,57 +81,52 @@ int main(int argc, char **argv)
     }
 
     // Lexer (without preprocessing)
-    std::list<Token> tokens;
-    lexer::Lexer lexer(output_preprocessed);
-    while (auto token = lexer.NextToken())
-        tokens.push_back(*token);
-
-    if (lexer.ErrorCode()) {
-        std::cout << lexer.ErrorMessage() << std::endl;
-        return lexer.ErrorCode();
-    }
-
-    deleteFile(output_preprocessed);
-
+    token_stream = std::make_unique<lexer::Lexer>(output_preprocessed);
 #else
     // Use the custom preprocessor implementation
-    std::list<Token> tokens;
-    preprocessor::Preprocessor preprocessor(inputs.front());
-    while (auto token = preprocessor.NextToken())
-        tokens.push_back(*token);
+    token_stream = std::make_unique<preprocessor::Preprocessor>(inputs.front());
+#endif
 
-    if (preprocessor.ErrorCode()) {
-        std::cout << preprocessor.ErrorMessage() << std::endl;
-        return preprocessor.ErrorCode();
+    if (has_flag("lex")) {
+        try {
+            while (auto token = token_stream->NextToken())
+                std::cerr << *token << std::endl;
+        } catch (const LexerError &e) {
+            std::cerr << e.what() << std::endl;
+            return LEXER_ERROR;
+        }
+        return Error::ALL_OK;
     }
-#endif
-
-    // TODO: Support printing the preprocessed tokens as source code for both type of preprocessation
-    if (has_flag("preprocess"))
-        return Error::ALL_OK;
-
-#if 0
-    for (auto it = tokens.begin(); it != tokens.end(); it++)
-        std::cout << *it << std::endl;
-#endif
-
-    if (has_flag("lex"))
-        return Error::ALL_OK;
 
     // Compilation context
     std::unique_ptr<Context> context = std::make_unique<Context>();
 
     // Parser
-    parser::Result parser_result = parser::parse(tokens);
-    if (parser_result.return_code) {
-        std::cout << parser_result.error_message << std::endl;
-        return parser_result.return_code;
+    std::vector<parser::Declaration> ast_root;
+    try {
+        parser::ASTBuilder astBuilder(*token_stream);
+        ast_root = astBuilder.Build();
+        if (astBuilder.ErrorCode()) {
+            std::cout << astBuilder.ErrorMessage() << std::endl;
+            return astBuilder.ErrorCode();
+        }
+    } catch (const LexerError &e) {
+        std::cerr << e.what() << std::endl;
+        return LEXER_ERROR;
+    } catch (const SyntaxError &e) {
+        std::cerr << e.what() << std::endl;
+        return PARSER_ERROR;
     }
+
+#if USE_SYSTEM_PREPROCESSOR
+    // It's safe to remove the temporary file at this point
+    deleteFile(output_preprocessed);
+#endif
 
 #if 0
     std::cout << std::endl << "AST:" << std::endl;
     parser::ASTPrinter ast_printer;
-    ast_printer.print(parser_result.root);
+    ast_printer.print(ast_root);
 #endif
 
     if (has_flag("parse"))
@@ -137,23 +134,23 @@ int main(int argc, char **argv)
 
     // Semantic analysis
     parser::SemanticAnalyzer semantic_analyzer;
-    if (Error error = semantic_analyzer.CheckAndMutate(parser_result.root))
+    if (Error error = semantic_analyzer.CheckAndMutate(ast_root))
         return error;
 
 #if 0
     std::cout << std::endl << "After semantic analysis:" << std::endl;
     parser::ASTPrinter semantic_printer;
-    semantic_printer.print(parser_result.root);
+    semantic_printer.print(ast_root);
 #endif
 
     parser::TypeChecker type_checker(context.get());
-    if (Error error = type_checker.CheckAndMutate(parser_result.root))
+    if (Error error = type_checker.CheckAndMutate(ast_root))
         return error;
 
 #if 0
     std::cout << std::endl << "After type checking:" << std::endl;
     parser::ASTPrinter type_printer;
-    type_printer.print(parser_result.root);
+    type_printer.print(ast_root);
 #endif
 
     if (has_flag("validate"))
@@ -162,7 +159,7 @@ int main(int argc, char **argv)
     // Intermediate representation (TAC)
     std::list<tac::TopLevel> tac_list;
     tac::from_ast(
-        parser_result.root,
+        ast_root,
         tac_list,
         context.get());
 #if 0
