@@ -2,6 +2,8 @@
 
 #include "lexer/token_stream.h"
 #include "lexer/token_stream_consumer.h"
+#include <unordered_map>
+#include <vector>
 
 namespace preprocessor {
 
@@ -15,8 +17,12 @@ public:
 
     // TokenStream
     std::optional<Token> NextToken() override;
-    // TokenStreamConsumer
-    void Abort(std::string_view message, size_t line = 0) override;
+
+private:
+    std::optional<Token> HandleDirectiveAndGetNext(const Token &token);
+    std::optional<Token> ResolveTokenAndGetNext(const Token &token);
+
+    std::unordered_map<std::string, std::vector<Token>> m_substitutions;
 };
 
 }; // preprocessor

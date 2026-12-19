@@ -16,11 +16,10 @@ public:
 protected:
     std::string Consume(TokenType expected_type, std::string_view expected_value = "");
     std::optional<Token> Peek(size_t n = 1);
-    virtual void Abort(std::string_view message, size_t line = 0);
+    void Abort(std::string_view message, size_t line = 0);
 
     std::string m_className;
     TokenStream &m_tokenStream;
-    Error m_error;
     std::string m_message;
 };
 

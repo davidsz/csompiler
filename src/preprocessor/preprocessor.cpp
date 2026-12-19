@@ -11,14 +11,29 @@ Preprocessor::Preprocessor(const std::string &file_path)
 
 std::optional<Token> Preprocessor::NextToken()
 {
-    // TODO
-    return TokenStream::NextToken();
+    std::optional<Token> next = TokenStream::NextToken();
+    if (!next)
+        return std::nullopt;
+
+    if (next->isPreprocessorDirective())
+        return HandleDirectiveAndGetNext(*next);
+
+    if (next->isIdentifier() && m_substitutions.contains(next->value()))
+        return ResolveTokenAndGetNext(*next);
+
+    return next;
 }
 
-void Preprocessor::Abort(std::string_view message, size_t line)
+std::optional<Token> Preprocessor::HandleDirectiveAndGetNext(const Token &)
 {
-    m_error = PREPROCESSOR_ERROR;
-    TokenStreamConsumer::Abort(message, line);
+    // TODO
+    return std::nullopt;
+}
+
+std::optional<Token> Preprocessor::ResolveTokenAndGetNext(const Token &)
+{
+    // TODO: Resolve macros here if needed
+    return std::nullopt;
 }
 
 }; // namespace preprocessor

@@ -29,6 +29,7 @@ public:
     std::string value() const { return m_value; }
     void setValue(const std::string &value) { m_value = value; }
 
+    bool isPreprocessorDirective() const { return m_type == PreprocessorDirective; }
     bool isIdentifier() const { return m_type == Identifier; }
     bool isKeyword() const { return m_type == Keyword; }
     bool isOperator() const { return m_type == Operator; }

@@ -48,16 +48,6 @@ ASTBuilder::ASTBuilder(lexer::TokenStream &token_stream)
 {
 }
 
-int ASTBuilder::ErrorCode()
-{
-    return m_error;
-}
-
-std::string ASTBuilder::ErrorMessage()
-{
-    return m_message;
-}
-
 Expression ASTBuilder::ParseExpression(int min_precedence)
 {
     LOG("ParseExpression");
@@ -963,12 +953,6 @@ Type ASTBuilder::ParseTypes()
     if (!type)
         Abort("Invalid type specification");
     return *type;
-}
-
-void ASTBuilder::Abort(std::string_view message, size_t line)
-{
-    m_error = PARSER_ERROR;
-    TokenStreamConsumer::Abort(message, line);
 }
 
 std::vector<Declaration> ASTBuilder::Build()

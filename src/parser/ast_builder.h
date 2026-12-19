@@ -4,7 +4,6 @@
 #include "common/error.h"
 #include "common/token.h"
 #include "lexer/token_stream_consumer.h"
-#include <list>
 
 namespace parser {
 
@@ -16,13 +15,7 @@ public:
 
     std::vector<Declaration> Build();
 
-    int ErrorCode();
-    std::string ErrorMessage();
-
 private:
-    // TokenStreamConsumer
-    void Abort(std::string_view, size_t line = 0) override;
-
     Expression ParseExpression(int min_precedence);
     Expression ParseUnaryExpression();
     Expression ParsePostfixExpression();

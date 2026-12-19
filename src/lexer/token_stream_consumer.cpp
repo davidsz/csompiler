@@ -7,7 +7,6 @@ namespace lexer {
 TokenStreamConsumer::TokenStreamConsumer(std::string_view class_name, TokenStream &token_stream)
     : m_className(class_name)
     , m_tokenStream(token_stream)
-    , m_error(ALL_OK)
     , m_message("")
 {
 }

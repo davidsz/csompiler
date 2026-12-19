@@ -106,10 +106,6 @@ int main(int argc, char **argv)
     try {
         parser::ASTBuilder astBuilder(*token_stream);
         ast_root = astBuilder.Build();
-        if (astBuilder.ErrorCode()) {
-            std::cout << astBuilder.ErrorMessage() << std::endl;
-            return astBuilder.ErrorCode();
-        }
     } catch (const LexerError &e) {
         std::cerr << e.what() << std::endl;
         return LEXER_ERROR;

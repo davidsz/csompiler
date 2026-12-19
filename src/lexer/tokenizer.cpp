@@ -410,15 +410,22 @@ Token Tokenizer::MakeOperator(char first)
 Token Tokenizer::MakePreprocessorDirective()
 {
     // Jumping over #
-    char next = Step();
+    Step();
+
+    // Allow whitespaces (but not newlines) between # and the directive
+    while (std::isblank(PeekNextChar()))
+        Step();
 
     std::string word;
-    next = PeekNextChar();
-    do {
-        Step();
+    char next = PeekNextChar();
+    while (std::isalpha(next)) {
         word += next;
         next = PeekNextChar();
-    } while (std::isalpha(next));
+        Step();
+    }
+
+    if (word.empty())
+        AbortAtPosition("Invalid preprocessor directive");
 
     return CreateToken(Token::PreprocessorDirective, word);
 }
