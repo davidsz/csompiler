@@ -1,6 +1,7 @@
 #pragma once
 
 #include "token_stream.h"
+#include "tokenizer.h"
 
 namespace lexer {
 
@@ -9,7 +10,13 @@ public:
     Lexer(const std::string &file_path);
     virtual ~Lexer() = default;
 
-    std::optional<Token> NextToken() override;
+    // TokenStream
+    std::optional<Token> Produce() override;
+    bool SourceEnded() override;
+
+private:
+    std::string m_fileContent;
+    std::unique_ptr<Tokenizer> m_tokenizer;
 };
 
 }; // lexer

@@ -90,10 +90,14 @@ int main(int argc, char **argv)
     if (has_flag("lex")) {
         try {
             while (auto token = token_stream->NextToken())
-                std::cerr << *token << std::endl;
+                std::cerr << token->value() << " ";
+            std::cerr << std::endl;
         } catch (const LexerError &e) {
             std::cerr << e.what() << std::endl;
             return LEXER_ERROR;
+        } catch (const SyntaxError &e) {
+            std::cerr << e.what() << std::endl;
+            return PREPROCESSOR_ERROR;
         }
         return Error::ALL_OK;
     }
