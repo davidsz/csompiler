@@ -416,15 +416,13 @@ Token Tokenizer::MakePreprocessorDirective()
     while (std::isblank(PeekNextChar()))
         Step();
 
-    std::string word;
-    char next = Step();
-    while (std::isalpha(next)) {
-        word += next;
-        next = Step();
-    }
+    // Allow e.g. comments after a null token
+    if (!std::isalpha(PeekNextChar()))
+        return CreateToken(Token::PreprocessorDirective, "");
 
-    if (word.empty())
-        AbortAtPosition("Invalid preprocessor directive");
+    std::string word;
+    while (std::isalpha(PeekNextChar()))
+        word += Step();
 
     return CreateToken(Token::PreprocessorDirective, word);
 }

@@ -3,6 +3,7 @@
 #include "lexer/tokenizer.h"
 #include <algorithm>
 #include <cassert>
+#include <iostream>
 
 namespace preprocessor {
 
@@ -26,6 +27,7 @@ std::optional<Token> Preprocessor::Produce()
             return std::nullopt;
 
         // std::cerr << "Produce: " << next->value() << std::endl;
+        std::cerr << "Produce: " << *next << std::endl;
 
         if (next->isPreprocessorDirective())
             HandleDirective(*next);
@@ -63,6 +65,8 @@ void Preprocessor::HandleDirective(const Token &directive)
         return true;
     };
 
+    if (name == "") // Support null directive
+        return;
     if (name == "error")
         Abort("Compilation aborted on #error macro");
 
@@ -80,6 +84,11 @@ void Preprocessor::HandleDirective(const Token &directive)
         if (values.empty())
             Abort("Empty values for #define", directive.line());
         m_substitutions[identifier] = values;
+    } else if (name == "undef") {
+        if (!next->isIdentifier() || directive.line() != next->line())
+            Abort("Error in #undef macro");
+        m_substitutions.erase(next->value());
+        Consume(TokenType::Identifier);
     } else if (name == "if" || name == "elif") {
         if (directive.line() != next->line())
             Abort("Error in conditional macro", directive.line());
