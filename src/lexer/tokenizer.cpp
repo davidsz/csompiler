@@ -417,11 +417,10 @@ Token Tokenizer::MakePreprocessorDirective()
         Step();
 
     std::string word;
-    char next = PeekNextChar();
+    char next = Step();
     while (std::isalpha(next)) {
         word += next;
-        next = PeekNextChar();
-        Step();
+        next = Step();
     }
 
     if (word.empty())

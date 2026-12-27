@@ -2,6 +2,7 @@
 
 #include "lexer/lexer.h"
 #include "lexer/token_stream_consumer.h"
+#include <deque>
 #include <unordered_map>
 #include <vector>
 
@@ -27,11 +28,12 @@ public:
     bool SourceEnded() override;
 
 private:
-    std::optional<Token> HandleDirectiveAndGetNext(const Token &token);
-    std::optional<Token> ResolveTokenAndGetNext(const Token &token);
-    bool EvalExpression();
+    void HandleDirective(const Token &token);
+    bool ProcessingActiveBlock();
 
     std::unordered_map<std::string, std::vector<Token>> m_substitutions;
+    std::vector<bool> m_conditions;
+    std::deque<Token> m_pending;
 };
 
 }; // preprocessor
