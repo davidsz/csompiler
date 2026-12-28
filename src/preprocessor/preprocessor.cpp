@@ -1,8 +1,10 @@
 #include "preprocessor.h"
 #include "common/token.h"
+#include "const_expr_evaluator.h"
 #include "lexer/tokenizer.h"
 #include <algorithm>
 #include <cassert>
+#include <unordered_set>
 #include <iostream>
 
 namespace preprocessor {
@@ -49,20 +51,35 @@ void Preprocessor::HandleDirective(const Token &directive)
     assert(directive.isPreprocessorDirective());
     const std::string &name = directive.value();
 
-    auto on_same_line = [&] {
+    auto on_same_line = [&] -> bool {
         auto next = TokenStreamConsumer::Peek();
         return next && next->line() == directive.line();
     };
 
+    /*
     auto skip_line = [&] {
         while (on_same_line())
             m_lexer.NextToken();
     };
+    */
 
-    auto eval_expression = [&] {
-        // TODO
-        skip_line();
-        return true;
+    auto eval_expression = [&]() -> bool {
+        std::deque<Token> expanded;
+        while (on_same_line()) {
+            Token t = *m_lexer.NextToken();
+            if (t.isIdentifier() && t.value() == "defined") {
+                bool paren = on_same_line() && TokenStreamConsumer::Peek()->value() == "(";
+                if (paren) Consume(TokenType::Punctator, "(");
+                std::string macro = Consume(TokenType::Identifier);
+                if (paren) Consume(TokenType::Punctator, ")");
+                expanded.emplace_back(Token::NumericLiteral,
+                                      IsMacroDefined(macro) ? "1" : "0", t.line(), t.col());
+            } else {
+                std::vector<std::string> active;
+                Expand(t, directive.line(), active, expanded);
+            }
+        }
+        return ConstExprEvaluator(std::vector<Token>(expanded.begin(), expanded.end())).Evaluate() != 0;
     };
 
     if (name == "") // Support null directive
@@ -161,6 +178,16 @@ void Preprocessor::Expand(
         }
     }
     out.push_back(token);
+}
+
+bool Preprocessor::IsMacroDefined(const std::string &macro)
+{
+    static const std::unordered_set<std::string> predefined = {
+        "__LINE", "__FILE__"
+    };
+    if (predefined.contains(std::string(macro)))
+        return true;
+    return m_substitutions.contains(macro);
 }
 
 }; // namespace preprocessor

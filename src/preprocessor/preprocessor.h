@@ -31,6 +31,7 @@ private:
     void HandleDirective(const Token &token);
     bool ProcessingActiveBlock();
     void Expand(const Token &token, size_t line, std::vector<std::string> &active, std::deque<Token> &out);
+    bool IsMacroDefined(const std::string &macro);
 
     std::unordered_map<std::string, std::vector<Token>> m_substitutions;
     std::vector<bool> m_conditions;
