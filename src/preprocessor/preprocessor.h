@@ -30,10 +30,14 @@ public:
 private:
     void HandleDirective(const Token &token);
     bool ProcessingActiveBlock();
+    void Expand(const Token &token, size_t line, std::vector<std::string> &active, std::deque<Token> &out);
 
     std::unordered_map<std::string, std::vector<Token>> m_substitutions;
     std::vector<bool> m_conditions;
     std::deque<Token> m_pending;
+    size_t m_lastTokenLineNumber = 0;
+    size_t m_explicitLineNumber = 0;
+    size_t m_explicitLineDefinedAt = 0;
 };
 
 }; // preprocessor

@@ -29,13 +29,13 @@ std::optional<Token> Preprocessor::Produce()
         // std::cerr << "Produce: " << next->value() << std::endl;
         std::cerr << "Produce: " << *next << std::endl;
 
-        if (next->isPreprocessorDirective())
+        if (next->isPreprocessorDirective() && m_lastTokenLineNumber != next->line())
             HandleDirective(*next);
-        else if (next->isIdentifier() && m_substitutions.contains(next->value())) {
-            const auto &values = m_substitutions.at(next->value());
-            m_pending.insert(m_pending.end(), values.begin(), values.end());
-        } else
-            return next;
+        else {
+            m_lastTokenLineNumber = next->line();
+            std::vector<std::string> active; // Protect from self-expansions
+            Expand(*next, next->line(), active, m_pending);
+        }
     }
 }
 
@@ -77,12 +77,10 @@ void Preprocessor::HandleDirective(const Token &directive)
             Abort("Error in #define macro");
         std::string identifier = next->value();
         Consume(TokenType::Identifier);
+        // Put raw tokens into the substitutions: expansion happens at usage, not at definition.
         std::vector<Token> values;
         while (on_same_line())
             values.push_back(*m_lexer.NextToken());
-        m_substitutions[identifier] = values;
-        if (values.empty())
-            Abort("Empty values for #define", directive.line());
         m_substitutions[identifier] = values;
     } else if (name == "undef") {
         if (!next->isIdentifier() || directive.line() != next->line())
@@ -103,6 +101,12 @@ void Preprocessor::HandleDirective(const Token &directive)
         if (m_conditions.empty())
             Abort("#endif without #if", directive.line());
         m_conditions.pop_back();
+    } else if (name == "line") {
+        if (!next->isNumericLiteral() || directive.line() != next->line())
+            Abort("Error in #line macro");
+        m_explicitLineNumber = std::stoul(next->value());
+        m_explicitLineDefinedAt = next->line() + 1; // This line itself doesn't count
+        Consume(TokenType::NumericLiteral);
     } else
         Abort("Unimplemented preprocessor directive");
 }
@@ -110,6 +114,34 @@ void Preprocessor::HandleDirective(const Token &directive)
 bool Preprocessor::ProcessingActiveBlock()
 {
     return std::ranges::all_of(m_conditions, [](bool c) { return c; });
+}
+
+void Preprocessor::Expand(
+    const Token &token,
+    size_t line,
+    std::vector<std::string> &active,
+    std::deque<Token> &out)
+{
+    if (token.isIdentifier()) {
+        const std::string &name = token.value();
+
+        if (name == "__LINE__") {
+            size_t new_line = m_explicitLineNumber + (line - m_explicitLineDefinedAt);
+            out.emplace_back(Token::NumericLiteral, std::to_string(new_line), line, token.col());
+            return;
+        }
+
+        auto it = m_substitutions.find(name);
+        bool recursive = std::ranges::find(active, name) != active.end();
+        if (it != m_substitutions.end() && !recursive) {
+            active.push_back(name);
+            for (const Token &t : it->second)
+                Expand(t, line, active, out);
+            active.pop_back();
+            return;
+        }
+    }
+    out.push_back(token);
 }
 
 }; // namespace preprocessor
