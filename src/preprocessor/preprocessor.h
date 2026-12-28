@@ -38,6 +38,7 @@ private:
     size_t m_lastTokenLineNumber = 0;
     size_t m_explicitLineNumber = 0;
     size_t m_explicitLineDefinedAt = 0;
+    std::string m_explicitFileName = "";
 };
 
 }; // preprocessor

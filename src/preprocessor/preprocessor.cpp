@@ -27,7 +27,7 @@ std::optional<Token> Preprocessor::Produce()
             return std::nullopt;
 
         // std::cerr << "Produce: " << next->value() << std::endl;
-        std::cerr << "Produce: " << *next << std::endl;
+        // std::cerr << "Produce: " << *next << std::endl;
 
         if (next->isPreprocessorDirective() && m_lastTokenLineNumber != next->line())
             HandleDirective(*next);
@@ -102,11 +102,22 @@ void Preprocessor::HandleDirective(const Token &directive)
             Abort("#endif without #if", directive.line());
         m_conditions.pop_back();
     } else if (name == "line") {
-        if (!next->isNumericLiteral() || directive.line() != next->line())
-            Abort("Error in #line macro");
-        m_explicitLineNumber = std::stoul(next->value());
-        m_explicitLineDefinedAt = next->line() + 1; // This line itself doesn't count
-        Consume(TokenType::NumericLiteral);
+        std::deque<Token> operands;
+        while (on_same_line()) {
+            Token raw = *m_lexer.NextToken();
+            std::vector<std::string> active;
+            Expand(raw, directive.line(), active, operands);
+        }
+
+        bool valid = !operands.empty() && operands[0].isNumericLiteral()
+            && (operands.size() == 1 || (operands.size() == 2 && operands[1].isStringLiteral()));
+        if (!valid)
+            Abort("Error in #line macro", directive.line());
+
+        m_explicitLineNumber = std::stoul(operands[0].value());
+        m_explicitLineDefinedAt = directive.line() + 1;  // maga a direktíva sora nem számít
+        if (operands.size() == 2)
+            m_explicitFileName = operands[1].value();
     } else
         Abort("Unimplemented preprocessor directive");
 }
@@ -128,6 +139,14 @@ void Preprocessor::Expand(
         if (name == "__LINE__") {
             size_t new_line = m_explicitLineNumber + (line - m_explicitLineDefinedAt);
             out.emplace_back(Token::NumericLiteral, std::to_string(new_line), line, token.col());
+            return;
+        }
+
+        if (name == "__FILE__") {
+            if (m_explicitFileName.empty())
+                out.emplace_back(Token::StringLiteral, m_lexer.FilePath(), line, token.col());
+            else
+                out.emplace_back(Token::StringLiteral, m_explicitFileName, line, token.col());
             return;
         }
 

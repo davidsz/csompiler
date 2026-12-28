@@ -7,6 +7,7 @@
 namespace lexer {
 
 Lexer::Lexer(const std::string &file_path)
+    : m_filePath(file_path)
 {
     std::ifstream file(file_path);
     if (!file) {
