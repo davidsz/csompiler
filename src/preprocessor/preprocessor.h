@@ -28,12 +28,23 @@ public:
     bool SourceEnded() override;
 
 private:
+    struct Macro {
+        bool function_like = false;
+        std::vector<std::string> params;
+        std::vector<Token> body;
+    };
+
     void HandleDirective(const Token &token);
     bool ProcessingActiveBlock();
-    void Expand(const Token &token, size_t line, std::vector<std::string> &active, std::deque<Token> &out);
     bool IsMacroDefined(const std::string &macro);
+    size_t CollectArgs(const std::vector<Token> &in, size_t i, std::vector<std::vector<Token>> &args);
+    std::vector<Token> Substitute(const Macro &macro,
+                                  const std::vector<std::vector<Token>> &args,
+                                  size_t line,
+                                  std::vector<std::string> &active);
+    void ExpandList(const std::vector<Token> &in, size_t line, std::vector<std::string> &active, std::deque<Token> &out);
 
-    std::unordered_map<std::string, std::vector<Token>> m_substitutions;
+    std::unordered_map<std::string, Macro> m_substitutions;
     std::vector<bool> m_conditions;
     std::deque<Token> m_pending;
     size_t m_lastTokenLineNumber = 0;
